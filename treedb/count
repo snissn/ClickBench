@@ -1,0 +1,4 @@
+#!/bin/bash
+set -e
+
+exec ./clickbench_treedb count -db-dir treedb-data

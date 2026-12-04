@@ -1,0 +1,3 @@
+#!/bin/bash
+# TreeDB is an embedded Go engine — no daemon to stop.
+exit 0

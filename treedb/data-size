@@ -1,0 +1,4 @@
+#!/bin/bash
+set -e
+
+exec ./clickbench_treedb data-size -db-dir treedb-data

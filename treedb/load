@@ -1,0 +1,15 @@
+#!/bin/bash
+set -e
+
+# Idempotent: blow away any prior partial DB.
+rm -rf treedb-data
+
+./clickbench_treedb load \
+    -db-dir treedb-data \
+    -input "${HITS_INPUT:-hits.tsv}" \
+    -batch-size "${TREEDB_BATCH_SIZE:-4096}" \
+    -profile "${TREEDB_PROFILE:-fast}" \
+    -format "${TREEDB_FORMAT:-template-v1}"
+
+rm -f hits.tsv
+sync

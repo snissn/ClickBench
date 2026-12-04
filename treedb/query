@@ -1,0 +1,11 @@
+#!/bin/bash
+# Reads a SQL query from stdin, runs it via clickbench_treedb against treedb-data.
+# Stdout: query result.
+# Stderr: query runtime in fractional seconds on the last line.
+# Exit non-zero on error.
+set -e
+
+exec ./clickbench_treedb query \
+    -db-dir treedb-data \
+    -max-memory-bytes "${TREEDB_MAX_MEMORY_BYTES:-1073741824}" \
+    -format "${TREEDB_QUERY_FORMAT:-tsv}"
