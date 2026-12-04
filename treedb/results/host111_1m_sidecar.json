@@ -1,0 +1,795 @@
+{
+  "rows": 1000000,
+  "profile": "durable",
+  "max_memory_bytes": 1073741824,
+  "attempts": 3,
+  "go_version": "go1.26.0",
+  "cpus": 16,
+  "wal_excluded_bytes": 547838152,
+  "total_disk_bytes": 552037587,
+  "passed": 43,
+  "failed": 0,
+  "total_queries": 43,
+  "sum_best_ms": 5310.85,
+  "sum_median_ms": 5381.3589999999995,
+  "median_of_best_ms": 65.911,
+  "p90_of_best_ms": 155.75900000000013,
+  "median_of_median_ms": 67.888,
+  "p90_of_median_ms": 156.3832000000001,
+  "queries": [
+    {
+      "id": "Q00",
+      "index": 0,
+      "sql": "SELECT COUNT(*) FROM hits;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 1,
+      "attempts_ms": [
+        0.034,
+        0.024,
+        0.023
+      ],
+      "best_ms": 0.023,
+      "median_ms": 0.024,
+      "alloc_delta_mb": 0.07814788818359375,
+      "heap_inuse_mb": 40.2890625
+    },
+    {
+      "id": "Q01",
+      "index": 1,
+      "sql": "SELECT COUNT(*) FROM hits WHERE AdvEngineID \u003c\u003e 0;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 1,
+      "attempts_ms": [
+        60.753,
+        58.135,
+        58.574
+      ],
+      "best_ms": 58.135,
+      "median_ms": 58.574,
+      "alloc_delta_mb": 649.2142791748047,
+      "heap_inuse_mb": 122.4140625
+    },
+    {
+      "id": "Q02",
+      "index": 2,
+      "sql": "SELECT SUM(AdvEngineID), COUNT(*), AVG(ResolutionWidth) FROM hits;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 1,
+      "attempts_ms": [
+        7.432,
+        6.636,
+        6.423
+      ],
+      "best_ms": 6.423,
+      "median_ms": 6.636,
+      "alloc_delta_mb": 5.849001566569011,
+      "heap_inuse_mb": 87.859375
+    },
+    {
+      "id": "Q03",
+      "index": 3,
+      "sql": "SELECT AVG(UserID) FROM hits;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 1,
+      "attempts_ms": [
+        62.676,
+        60.909,
+        59.67
+      ],
+      "best_ms": 59.67,
+      "median_ms": 60.909,
+      "alloc_delta_mb": 648.7641042073568,
+      "heap_inuse_mb": 109.4453125
+    },
+    {
+      "id": "Q04",
+      "index": 4,
+      "sql": "SELECT COUNT(DISTINCT UserID) FROM hits;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 1,
+      "attempts_ms": [
+        82.915,
+        77.686,
+        73.778
+      ],
+      "best_ms": 73.778,
+      "median_ms": 77.686,
+      "alloc_delta_mb": 720.3100738525391,
+      "heap_inuse_mb": 101.6875
+    },
+    {
+      "id": "Q05",
+      "index": 5,
+      "sql": "SELECT COUNT(DISTINCT SearchPhrase) FROM hits;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 1,
+      "attempts_ms": [
+        62.525,
+        68.544,
+        70.294
+      ],
+      "best_ms": 62.525,
+      "median_ms": 68.544,
+      "alloc_delta_mb": 670.5155868530273,
+      "heap_inuse_mb": 150.265625
+    },
+    {
+      "id": "Q06",
+      "index": 6,
+      "sql": "SELECT MIN(EventDate), MAX(EventDate) FROM hits;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 1,
+      "attempts_ms": [
+        63.675,
+        63.375,
+        62.493
+      ],
+      "best_ms": 62.493,
+      "median_ms": 63.375,
+      "alloc_delta_mb": 652.718251546224,
+      "heap_inuse_mb": 133.265625
+    },
+    {
+      "id": "Q07",
+      "index": 7,
+      "sql": "SELECT AdvEngineID, COUNT(*) FROM hits WHERE AdvEngineID \u003c\u003e 0 GROUP BY AdvEngineID ORDER BY COUNT(*) DESC;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 5,
+      "attempts_ms": [
+        62.489,
+        58.067,
+        60.451
+      ],
+      "best_ms": 58.067,
+      "median_ms": 60.451,
+      "alloc_delta_mb": 649.2128092447916,
+      "heap_inuse_mb": 109.15625
+    },
+    {
+      "id": "Q08",
+      "index": 8,
+      "sql": "SELECT RegionID, COUNT(DISTINCT UserID) AS u FROM hits GROUP BY RegionID ORDER BY u DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        65.56,
+        64.384,
+        64.145
+      ],
+      "best_ms": 64.145,
+      "median_ms": 64.384,
+      "alloc_delta_mb": 661.3481267293295,
+      "heap_inuse_mb": 119.8984375
+    },
+    {
+      "id": "Q09",
+      "index": 9,
+      "sql": "SELECT RegionID, SUM(AdvEngineID), COUNT(*) AS c, AVG(ResolutionWidth), COUNT(DISTINCT UserID) FROM hits GROUP BY RegionID ORDER BY c DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        85.547,
+        84.67,
+        82.802
+      ],
+      "best_ms": 82.802,
+      "median_ms": 84.67,
+      "alloc_delta_mb": 714.6520004272461,
+      "heap_inuse_mb": 137.8828125
+    },
+    {
+      "id": "Q10",
+      "index": 10,
+      "sql": "SELECT MobilePhoneModel, COUNT(DISTINCT UserID) AS u FROM hits WHERE MobilePhoneModel \u003c\u003e '' GROUP BY MobilePhoneModel ORDER BY u DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        68.061,
+        65.65,
+        68.192
+      ],
+      "best_ms": 65.65,
+      "median_ms": 68.061,
+      "alloc_delta_mb": 708.3352025349935,
+      "heap_inuse_mb": 118.359375
+    },
+    {
+      "id": "Q11",
+      "index": 11,
+      "sql": "SELECT MobilePhone, MobilePhoneModel, COUNT(DISTINCT UserID) AS u FROM hits WHERE MobilePhoneModel \u003c\u003e '' GROUP BY MobilePhone, MobilePhoneModel ORDER BY u DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        62.856,
+        65.381,
+        61.594
+      ],
+      "best_ms": 61.594,
+      "median_ms": 62.856,
+      "alloc_delta_mb": 664.4854405721029,
+      "heap_inuse_mb": 138.40625
+    },
+    {
+      "id": "Q12",
+      "index": 12,
+      "sql": "SELECT SearchPhrase, COUNT(*) AS c FROM hits WHERE SearchPhrase \u003c\u003e '' GROUP BY SearchPhrase ORDER BY c DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        63.947,
+        62.696,
+        62.623
+      ],
+      "best_ms": 62.623,
+      "median_ms": 62.696,
+      "alloc_delta_mb": 665.4944152832031,
+      "heap_inuse_mb": 118.0546875
+    },
+    {
+      "id": "Q13",
+      "index": 13,
+      "sql": "SELECT SearchPhrase, COUNT(DISTINCT UserID) AS u FROM hits WHERE SearchPhrase \u003c\u003e '' GROUP BY SearchPhrase ORDER BY u DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        74.162,
+        73.473,
+        76.501
+      ],
+      "best_ms": 73.473,
+      "median_ms": 74.162,
+      "alloc_delta_mb": 757.3471705118815,
+      "heap_inuse_mb": 158.5234375
+    },
+    {
+      "id": "Q14",
+      "index": 14,
+      "sql": "SELECT SearchEngineID, SearchPhrase, COUNT(*) AS c FROM hits WHERE SearchPhrase \u003c\u003e '' GROUP BY SearchEngineID, SearchPhrase ORDER BY c DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        64.196,
+        64.492,
+        64.3
+      ],
+      "best_ms": 64.196,
+      "median_ms": 64.3,
+      "alloc_delta_mb": 675.2643788655599,
+      "heap_inuse_mb": 64.625
+    },
+    {
+      "id": "Q15",
+      "index": 15,
+      "sql": "SELECT UserID, COUNT(*) FROM hits GROUP BY UserID ORDER BY COUNT(*) DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        70.789,
+        70.133,
+        70.721
+      ],
+      "best_ms": 70.133,
+      "median_ms": 70.721,
+      "alloc_delta_mb": 696.3456166585287,
+      "heap_inuse_mb": 155.5703125
+    },
+    {
+      "id": "Q16",
+      "index": 16,
+      "sql": "SELECT UserID, SearchPhrase, COUNT(*) FROM hits GROUP BY UserID, SearchPhrase ORDER BY COUNT(*) DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        82.429,
+        86.457,
+        84.072
+      ],
+      "best_ms": 82.429,
+      "median_ms": 84.072,
+      "alloc_delta_mb": 727.2947591145834,
+      "heap_inuse_mb": 133.1171875
+    },
+    {
+      "id": "Q17",
+      "index": 17,
+      "sql": "SELECT UserID, SearchPhrase, COUNT(*) FROM hits GROUP BY UserID, SearchPhrase LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        77.615,
+        80.705,
+        81.237
+      ],
+      "best_ms": 77.615,
+      "median_ms": 80.705,
+      "alloc_delta_mb": 727.5169448852539,
+      "heap_inuse_mb": 169.0390625
+    },
+    {
+      "id": "Q18",
+      "index": 18,
+      "sql": "SELECT UserID, extract(minute FROM EventTime) AS m, SearchPhrase, COUNT(*) FROM hits GROUP BY UserID, m, SearchPhrase ORDER BY COUNT(*) DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        180.058,
+        175.654,
+        175.745
+      ],
+      "best_ms": 175.654,
+      "median_ms": 175.745,
+      "alloc_delta_mb": 1016.0886027018229,
+      "heap_inuse_mb": 283.1796875
+    },
+    {
+      "id": "Q19",
+      "index": 19,
+      "sql": "SELECT UserID FROM hits WHERE UserID = 435090932899640449;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 0,
+      "attempts_ms": [
+        57.806,
+        58.175,
+        59.392
+      ],
+      "best_ms": 57.806,
+      "median_ms": 58.175,
+      "alloc_delta_mb": 641.2447992960612,
+      "heap_inuse_mb": 120.0859375
+    },
+    {
+      "id": "Q20",
+      "index": 20,
+      "sql": "SELECT COUNT(*) FROM hits WHERE URL LIKE '%google%';",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 1,
+      "attempts_ms": [
+        63.382,
+        62.59,
+        62.103
+      ],
+      "best_ms": 62.103,
+      "median_ms": 62.59,
+      "alloc_delta_mb": 650.7910385131836,
+      "heap_inuse_mb": 154.78125
+    },
+    {
+      "id": "Q21",
+      "index": 21,
+      "sql": "SELECT SearchPhrase, MIN(URL), COUNT(*) AS c FROM hits WHERE URL LIKE '%google%' AND SearchPhrase \u003c\u003e '' GROUP BY SearchPhrase ORDER BY c DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 1,
+      "attempts_ms": [
+        62.606,
+        62.939,
+        64.567
+      ],
+      "best_ms": 62.606,
+      "median_ms": 62.939,
+      "alloc_delta_mb": 651.0846405029297,
+      "heap_inuse_mb": 169.6171875
+    },
+    {
+      "id": "Q22",
+      "index": 22,
+      "sql": "SELECT SearchPhrase, MIN(URL), MIN(Title), COUNT(*) AS c, COUNT(DISTINCT UserID) FROM hits WHERE Title LIKE '%Google%' AND URL NOT LIKE '%.google.%' AND SearchPhrase \u003c\u003e '' GROUP BY SearchPhrase ORDER BY c DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        66.322,
+        66.502,
+        69.507
+      ],
+      "best_ms": 66.322,
+      "median_ms": 66.502,
+      "alloc_delta_mb": 706.1169255574545,
+      "heap_inuse_mb": 214.359375
+    },
+    {
+      "id": "Q23",
+      "index": 23,
+      "sql": "SELECT * FROM hits WHERE URL LIKE '%google%' ORDER BY EventTime LIMIT 10;",
+      "engine": "hybrid",
+      "route": "late_materialized_topn",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        209.595,
+        200.331,
+        199.285
+      ],
+      "best_ms": 199.285,
+      "median_ms": 200.331,
+      "alloc_delta_mb": 95.06017557779948,
+      "heap_inuse_mb": 287.15625
+    },
+    {
+      "id": "Q24",
+      "index": 24,
+      "sql": "SELECT SearchPhrase FROM hits WHERE SearchPhrase \u003c\u003e '' ORDER BY EventTime LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        65.974,
+        59.291,
+        59.227
+      ],
+      "best_ms": 59.227,
+      "median_ms": 59.291,
+      "alloc_delta_mb": 695.9671376546224,
+      "heap_inuse_mb": 531.3203125
+    },
+    {
+      "id": "Q25",
+      "index": 25,
+      "sql": "SELECT SearchPhrase FROM hits WHERE SearchPhrase \u003c\u003e '' ORDER BY SearchPhrase LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        53.257,
+        58.431,
+        55.226
+      ],
+      "best_ms": 53.257,
+      "median_ms": 55.226,
+      "alloc_delta_mb": 668.9592310587565,
+      "heap_inuse_mb": 435.7109375
+    },
+    {
+      "id": "Q26",
+      "index": 26,
+      "sql": "SELECT SearchPhrase FROM hits WHERE SearchPhrase \u003c\u003e '' ORDER BY EventTime, SearchPhrase LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        62.748,
+        62.646,
+        60.256
+      ],
+      "best_ms": 60.256,
+      "median_ms": 62.646,
+      "alloc_delta_mb": 704.2205581665039,
+      "heap_inuse_mb": 477.109375
+    },
+    {
+      "id": "Q27",
+      "index": 27,
+      "sql": "SELECT CounterID, AVG(length(URL)) AS l, COUNT(*) AS c FROM hits WHERE URL \u003c\u003e '' GROUP BY CounterID HAVING COUNT(*) \u003e 100000 ORDER BY l DESC LIMIT 25;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 2,
+      "attempts_ms": [
+        66.679,
+        65.911,
+        69.193
+      ],
+      "best_ms": 65.911,
+      "median_ms": 66.679,
+      "alloc_delta_mb": 750.9753290812174,
+      "heap_inuse_mb": 491.71875
+    },
+    {
+      "id": "Q28",
+      "index": 28,
+      "sql": "SELECT REGEXP_REPLACE(Referer, '^https?://(?:www\\.)?([^/]+)/.*$', '\\1') AS k, AVG(length(Referer)) AS l, COUNT(*) AS c, MIN(Referer) FROM hits WHERE Referer \u003c\u003e '' GROUP BY k HAVING COUNT(*) \u003e 100000 ORDER BY l DESC LIMIT 25;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 2,
+      "attempts_ms": [
+        135.828,
+        135.099,
+        147.087
+      ],
+      "best_ms": 135.099,
+      "median_ms": 135.828,
+      "alloc_delta_mb": 785.13818359375,
+      "heap_inuse_mb": 430.6875
+    },
+    {
+      "id": "Q29",
+      "index": 29,
+      "sql": "SELECT SUM(ResolutionWidth), SUM(ResolutionWidth + 1), SUM(ResolutionWidth + 2), SUM(ResolutionWidth + 3), SUM(ResolutionWidth + 4), SUM(ResolutionWidth + 5), SUM(ResolutionWidth + 6), SUM(ResolutionWidth + 7), SUM(ResolutionWidth + 8), SUM(ResolutionWidth + 9), SUM(ResolutionWidth + 10), SUM(ResolutionWidth + 11), SUM(ResolutionWidth + 12), SUM(ResolutionWidth + 13), SUM(ResolutionWidth + 14), SUM(ResolutionWidth + 15), SUM(ResolutionWidth + 16), SUM(ResolutionWidth + 17), SUM(ResolutionWidth + 18), SUM(ResolutionWidth + 19), SUM(ResolutionWidth + 20), SUM(ResolutionWidth + 21), SUM(ResolutionWidth + 22), SUM(ResolutionWidth + 23), SUM(ResolutionWidth + 24), SUM(ResolutionWidth + 25), SUM(ResolutionWidth + 26), SUM(ResolutionWidth + 27), SUM(ResolutionWidth + 28), SUM(ResolutionWidth + 29), SUM(ResolutionWidth + 30), SUM(ResolutionWidth + 31), SUM(ResolutionWidth + 32), SUM(ResolutionWidth + 33), SUM(ResolutionWidth + 34), SUM(ResolutionWidth + 35), SUM(ResolutionWidth + 36), SUM(ResolutionWidth + 37), SUM(ResolutionWidth + 38), SUM(ResolutionWidth + 39), SUM(ResolutionWidth + 40), SUM(ResolutionWidth + 41), SUM(ResolutionWidth + 42), SUM(ResolutionWidth + 43), SUM(ResolutionWidth + 44), SUM(ResolutionWidth + 45), SUM(ResolutionWidth + 46), SUM(ResolutionWidth + 47), SUM(ResolutionWidth + 48), SUM(ResolutionWidth + 49), SUM(ResolutionWidth + 50), SUM(ResolutionWidth + 51), SUM(ResolutionWidth + 52), SUM(ResolutionWidth + 53), SUM(ResolutionWidth + 54), SUM(ResolutionWidth + 55), SUM(ResolutionWidth + 56), SUM(ResolutionWidth + 57), SUM(ResolutionWidth + 58), SUM(ResolutionWidth + 59), SUM(ResolutionWidth + 60), SUM(ResolutionWidth + 61), SUM(ResolutionWidth + 62), SUM(ResolutionWidth + 63), SUM(ResolutionWidth + 64), SUM(ResolutionWidth + 65), SUM(ResolutionWidth + 66), SUM(ResolutionWidth + 67), SUM(ResolutionWidth + 68), SUM(ResolutionWidth + 69), SUM(ResolutionWidth + 70), SUM(ResolutionWidth + 71), SUM(ResolutionWidth + 72), SUM(ResolutionWidth + 73), SUM(ResolutionWidth + 74), SUM(ResolutionWidth + 75), SUM(ResolutionWidth + 76), SUM(ResolutionWidth + 77), SUM(ResolutionWidth + 78), SUM(ResolutionWidth + 79), SUM(ResolutionWidth + 80), SUM(ResolutionWidth + 81), SUM(ResolutionWidth + 82), SUM(ResolutionWidth + 83), SUM(ResolutionWidth + 84), SUM(ResolutionWidth + 85), SUM(ResolutionWidth + 86), SUM(ResolutionWidth + 87), SUM(ResolutionWidth + 88), SUM(ResolutionWidth + 89) FROM hits;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 1,
+      "attempts_ms": [
+        7.949,
+        7.418,
+        7.061
+      ],
+      "best_ms": 7.061,
+      "median_ms": 7.418,
+      "alloc_delta_mb": 6.236246744791667,
+      "heap_inuse_mb": 446.578125
+    },
+    {
+      "id": "Q30",
+      "index": 30,
+      "sql": "SELECT SearchEngineID, ClientIP, COUNT(*) AS c, SUM(IsRefresh), AVG(ResolutionWidth) FROM hits WHERE SearchPhrase \u003c\u003e '' GROUP BY SearchEngineID, ClientIP ORDER BY c DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        57.196,
+        59.813,
+        57.351
+      ],
+      "best_ms": 57.196,
+      "median_ms": 57.351,
+      "alloc_delta_mb": 683.8877156575521,
+      "heap_inuse_mb": 384.3671875
+    },
+    {
+      "id": "Q31",
+      "index": 31,
+      "sql": "SELECT WatchID, ClientIP, COUNT(*) AS c, SUM(IsRefresh), AVG(ResolutionWidth) FROM hits WHERE SearchPhrase \u003c\u003e '' GROUP BY WatchID, ClientIP ORDER BY c DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        64.317,
+        66.253,
+        67.138
+      ],
+      "best_ms": 64.317,
+      "median_ms": 66.253,
+      "alloc_delta_mb": 725.8767293294271,
+      "heap_inuse_mb": 378.1875
+    },
+    {
+      "id": "Q32",
+      "index": 32,
+      "sql": "SELECT WatchID, ClientIP, COUNT(*) AS c, SUM(IsRefresh), AVG(ResolutionWidth) FROM hits GROUP BY WatchID, ClientIP ORDER BY c DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        341.276,
+        325.249,
+        328.506
+      ],
+      "best_ms": 325.249,
+      "median_ms": 328.506,
+      "alloc_delta_mb": 1648.995376586914,
+      "heap_inuse_mb": 798.3203125
+    },
+    {
+      "id": "Q33",
+      "index": 33,
+      "sql": "SELECT URL, COUNT(*) AS c FROM hits GROUP BY URL ORDER BY c DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "column_sidecar",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        2010.116,
+        1953.299,
+        1939.168
+      ],
+      "best_ms": 1939.168,
+      "median_ms": 1953.299,
+      "alloc_delta_mb": 2854.6124165852866,
+      "heap_inuse_mb": 657.4453125
+    },
+    {
+      "id": "Q34",
+      "index": 34,
+      "sql": "SELECT 1, URL, COUNT(*) AS c FROM hits GROUP BY 1, URL ORDER BY c DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        133.817,
+        135.57,
+        130.813
+      ],
+      "best_ms": 130.813,
+      "median_ms": 133.817,
+      "alloc_delta_mb": 982.0903676350912,
+      "heap_inuse_mb": 736.765625
+    },
+    {
+      "id": "Q35",
+      "index": 35,
+      "sql": "SELECT ClientIP, ClientIP - 1, ClientIP - 2, ClientIP - 3, COUNT(*) AS c FROM hits GROUP BY ClientIP, ClientIP - 1, ClientIP - 2, ClientIP - 3 ORDER BY c DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        93.311,
+        89.524,
+        88.792
+      ],
+      "best_ms": 88.792,
+      "median_ms": 89.524,
+      "alloc_delta_mb": 714.2106170654297,
+      "heap_inuse_mb": 664.3203125
+    },
+    {
+      "id": "Q36",
+      "index": 36,
+      "sql": "SELECT URL, COUNT(*) AS PageViews FROM hits WHERE CounterID = 62 AND EventDate \u003e= '2013-07-01' AND EventDate \u003c= '2013-07-31' AND DontCountHits = 0 AND IsRefresh = 0 AND URL \u003c\u003e '' GROUP BY URL ORDER BY PageViews DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        101.286,
+        102.626,
+        99.255
+      ],
+      "best_ms": 99.255,
+      "median_ms": 101.286,
+      "alloc_delta_mb": 810.6067581176758,
+      "heap_inuse_mb": 489.984375
+    },
+    {
+      "id": "Q37",
+      "index": 37,
+      "sql": "SELECT Title, COUNT(*) AS PageViews FROM hits WHERE CounterID = 62 AND EventDate \u003e= '2013-07-01' AND EventDate \u003c= '2013-07-31' AND DontCountHits = 0 AND IsRefresh = 0 AND Title \u003c\u003e '' GROUP BY Title ORDER BY PageViews DESC LIMIT 10;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        70.987,
+        75.126,
+        75.842
+      ],
+      "best_ms": 70.987,
+      "median_ms": 75.126,
+      "alloc_delta_mb": 670.9834543863932,
+      "heap_inuse_mb": 596.03125
+    },
+    {
+      "id": "Q38",
+      "index": 38,
+      "sql": "SELECT URL, COUNT(*) AS PageViews FROM hits WHERE CounterID = 62 AND EventDate \u003e= '2013-07-01' AND EventDate \u003c= '2013-07-31' AND IsRefresh = 0 AND IsLink \u003c\u003e 0 AND IsDownload = 0 GROUP BY URL ORDER BY PageViews DESC LIMIT 10 OFFSET 1000;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        72.473,
+        73.753,
+        72.037
+      ],
+      "best_ms": 72.037,
+      "median_ms": 72.473,
+      "alloc_delta_mb": 685.8903884887695,
+      "heap_inuse_mb": 691.7734375
+    },
+    {
+      "id": "Q39",
+      "index": 39,
+      "sql": "SELECT TraficSourceID, SearchEngineID, AdvEngineID, CASE WHEN (SearchEngineID = 0 AND AdvEngineID = 0) THEN Referer ELSE '' END AS Src, URL AS Dst, COUNT(*) AS PageViews FROM hits WHERE CounterID = 62 AND EventDate \u003e= '2013-07-01' AND EventDate \u003c= '2013-07-31' AND IsRefresh = 0 GROUP BY TraficSourceID, SearchEngineID, AdvEngineID, Src, Dst ORDER BY PageViews DESC LIMIT 10 OFFSET 1000;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        163.908,
+        161.522,
+        160.924
+      ],
+      "best_ms": 160.924,
+      "median_ms": 161.522,
+      "alloc_delta_mb": 1066.5559819539387,
+      "heap_inuse_mb": 780.671875
+    },
+    {
+      "id": "Q40",
+      "index": 40,
+      "sql": "SELECT URLHash, EventDate, COUNT(*) AS PageViews FROM hits WHERE CounterID = 62 AND EventDate \u003e= '2013-07-01' AND EventDate \u003c= '2013-07-31' AND IsRefresh = 0 AND TraficSourceID IN (-1, 6) AND RefererHash = 3594120000172545465 GROUP BY URLHash, EventDate ORDER BY PageViews DESC LIMIT 10 OFFSET 100;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        72.789,
+        70.99,
+        73.292
+      ],
+      "best_ms": 70.99,
+      "median_ms": 72.789,
+      "alloc_delta_mb": 671.9880752563477,
+      "heap_inuse_mb": 380.8828125
+    },
+    {
+      "id": "Q41",
+      "index": 41,
+      "sql": "SELECT WindowClientWidth, WindowClientHeight, COUNT(*) AS PageViews FROM hits WHERE CounterID = 62 AND EventDate \u003e= '2013-07-01' AND EventDate \u003c= '2013-07-31' AND IsRefresh = 0 AND DontCountHits = 0 AND URLHash = 2868770270353813622 GROUP BY WindowClientWidth, WindowClientHeight ORDER BY PageViews DESC LIMIT 10 OFFSET 10000;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 0,
+      "attempts_ms": [
+        66.664,
+        69.335,
+        67.888
+      ],
+      "best_ms": 66.664,
+      "median_ms": 67.888,
+      "alloc_delta_mb": 660.8880233764648,
+      "heap_inuse_mb": 534.21875
+    },
+    {
+      "id": "Q42",
+      "index": 42,
+      "sql": "SELECT DATE_TRUNC('minute', EventTime) AS M, COUNT(*) AS PageViews FROM hits WHERE CounterID = 62 AND EventDate \u003e= '2013-07-14' AND EventDate \u003c= '2013-07-15' AND IsRefresh = 0 AND DontCountHits = 0 GROUP BY DATE_TRUNC('minute', EventTime) ORDER BY DATE_TRUNC('minute', EventTime) LIMIT 10 OFFSET 1000;",
+      "engine": "hybrid",
+      "route": "columnar_scan",
+      "passed": true,
+      "row_count": 10,
+      "attempts_ms": [
+        74.097,
+        75.329,
+        75.411
+      ],
+      "best_ms": 74.097,
+      "median_ms": 75.329,
+      "alloc_delta_mb": 678.8558883666992,
+      "heap_inuse_mb": 580.09375
+    }
+  ]
+}

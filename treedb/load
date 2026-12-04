@@ -8,8 +8,9 @@ rm -rf treedb-data
     -db-dir treedb-data \
     -input "${HITS_INPUT:-hits.tsv}" \
     -batch-size "${TREEDB_BATCH_SIZE:-4096}" \
-    -profile "${TREEDB_PROFILE:-fast}" \
-    -format "${TREEDB_FORMAT:-template-v1}"
+    -profile "${TREEDB_PROFILE:-}" \
+    -format "${TREEDB_FORMAT:-}" \
+    -columnar-layout "${TREEDB_COLUMNAR_LAYOUT:-none}"
 
 rm -f hits.tsv
 sync
