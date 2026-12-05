@@ -2,7 +2,7 @@ module github.com/snissn/ClickBench/treedb
 
 go 1.26
 
-require github.com/snissn/gomap v0.6.2-0.20261204164228-5683d9f44a60
+require github.com/snissn/gomap v0.6.2-0.20261204225749-dfdf7186918c
 
 require (
 	github.com/axiomhq/simd-go v0.0.0-20260109224133-a87ae27ede09 // indirect

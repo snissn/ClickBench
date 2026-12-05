@@ -3,13 +3,17 @@ package main
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"testing"
+
+	tdbsql "github.com/snissn/gomap/TreeDB/sql"
 )
 
 func buildFixtureTSV(rows int) string {
@@ -237,6 +241,162 @@ func TestClickBenchTreeDBEndToEnd(t *testing.T) {
 	}
 	if !strings.Contains(verOut.String(), "TreeDB") {
 		t.Fatalf("unexpected version output: %q", verOut.String())
+	}
+}
+
+func TestClickBenchColumnarParity(t *testing.T) {
+	tmpDir := t.TempDir()
+	tsvPath := filepath.Join(tmpDir, "hits.tsv")
+	if err := os.WriteFile(tsvPath, []byte(buildFixtureTSV(32)), 0o644); err != nil {
+		t.Fatalf("write fixture tsv: %v", err)
+	}
+	queriesPath := filepath.Join("..", "..", "queries.sql")
+	queries, err := loadQueriesFile(queriesPath)
+	if err != nil {
+		t.Fatalf("loadQueriesFile: %v", err)
+	}
+
+	layouts := []string{"none", "sidecar", "shredded"}
+	dbDirs := make(map[string]string, len(layouts))
+	for _, layout := range layouts {
+		dbDir := filepath.Join(tmpDir, "db-"+layout)
+		dbDirs[layout] = dbDir
+		var loadOut bytes.Buffer
+		if err := runLoad([]string{
+			"-db-dir", dbDir,
+			"-input", tsvPath,
+			"-batch-size", "16",
+			"-columnar-layout", layout,
+		}, &loadOut); err != nil {
+			t.Fatalf("runLoad(layout=%s) failed: %v", layout, err)
+		}
+		var st loadStats
+		if err := json.Unmarshal(loadOut.Bytes(), &st); err != nil {
+			t.Fatalf("unmarshal loadStats(%s): %v", layout, err)
+		}
+		if st.Rows != 32 || st.ColumnarLayout != layout {
+			t.Fatalf("layout=%s loadStats=%+v, want rows=32 layout=%s", layout, st, layout)
+		}
+	}
+
+	// Verify full 43-query bench passes and uses columnar_scan on sidecar & shredded.
+	for _, layout := range []string{"sidecar", "shredded"} {
+		var benchOut bytes.Buffer
+		if err := runBench([]string{
+			"-db-dir", dbDirs[layout],
+			"-queries-file", queriesPath,
+			"-tries", "1",
+		}, &benchOut); err != nil {
+			t.Fatalf("runBench(layout=%s) failed: %v", layout, err)
+		}
+		var sum benchSummary
+		if err := json.Unmarshal(benchOut.Bytes(), &sum); err != nil {
+			t.Fatalf("unmarshal benchSummary(%s): %v", layout, err)
+		}
+		if sum.Passed != 43 || sum.Failed != 0 {
+			for _, q := range sum.Queries {
+				if !q.Passed {
+					t.Errorf("layout=%s %s failed: %s", layout, q.ID, q.Error)
+				}
+			}
+			t.Fatalf("layout=%s passed=%d failed=%d, want 43/0", layout, sum.Passed, sum.Failed)
+		}
+		columnarRoutes := 0
+		for _, q := range sum.Queries {
+			if strings.Contains(strings.ToLower(q.Route), "columnar") {
+				columnarRoutes++
+			}
+		}
+		if columnarRoutes < 30 {
+			t.Fatalf("layout=%s expected >=30 columnar_scan routes across 43 queries, got %d", layout, columnarRoutes)
+		}
+		t.Logf("layout=%s: 43/43 passed, %d/43 columnar routes, wal_excluded=%d B", layout, columnarRoutes, sum.WALExcludedBytes)
+	}
+
+	// Verify output parity across all 43 queries: none vs sidecar vs shredded.
+	// Open each DB once so the 43-query parity pass completes in <1s.
+	runAllTSV := func(dbDir string) [][]string {
+		profile, err := resolveReadProfile(dbDir, "")
+		if err != nil {
+			t.Fatalf("resolveReadProfile(%s): %v", dbDir, err)
+		}
+		_, mgr, closeAll, err := openBackend(dbDir, profile)
+		if err != nil {
+			t.Fatalf("openBackend(%s): %v", dbDir, err)
+		}
+		defer func() { _ = closeAll() }()
+		db := tdbsql.OpenDB(mgr, tdbsql.WithMaxMemoryBytes(1<<30))
+		defer func() { _ = db.Close() }()
+
+		ctx := context.Background()
+		out := make([][]string, len(queries))
+		for i, q := range queries {
+			var buf bytes.Buffer
+			if _, err := executeQuery(ctx, db, q, "tsv", &buf); err != nil {
+				t.Fatalf("executeQuery(%s, Q%02d) failed: %v", dbDir, i, err)
+			}
+			raw := strings.TrimRight(buf.String(), "\n")
+			if raw == "" {
+				out[i] = nil
+			} else {
+				out[i] = strings.Split(raw, "\n")
+			}
+		}
+		return out
+	}
+
+	baseResults := runAllTSV(dbDirs["none"])
+	for _, layout := range []string{"sidecar", "shredded"} {
+		gotResults := runAllTSV(dbDirs[layout])
+		for i := range queries {
+			wantRows := append([]string(nil), baseResults[i]...)
+			gotRows := append([]string(nil), gotResults[i]...)
+			if len(wantRows) != len(gotRows) {
+				t.Errorf("Q%02d row count mismatch (none vs %s): want %d, got %d\nsql: %s",
+					i, layout, len(wantRows), len(gotRows), queries[i])
+				continue
+			}
+			// Q17 (unordered LIMIT 10), Q18/Q31/Q32 (ORDER BY count DESC LIMIT 10
+			// with many tied count=1 groups) can legitimately select different
+			// tied rows on the LIMIT boundary. Verify exact row count and that
+			// every returned row appears in the full unlimited row-store result.
+			if i == 17 || i == 18 || i == 31 || i == 32 {
+				unlimitedSQL := strings.Replace(queries[i], " LIMIT 10;", ";", 1)
+				profile, _ := resolveReadProfile(dbDirs["none"], "")
+				_, mgr, closeAll, err := openBackend(dbDirs["none"], profile)
+				if err != nil {
+					t.Fatalf("open none for unlimited Q%02d: %v", i, err)
+				}
+				db := tdbsql.OpenDB(mgr, tdbsql.WithMaxMemoryBytes(1<<30))
+				var buf bytes.Buffer
+				if _, err := executeQuery(context.Background(), db, unlimitedSQL, "tsv", &buf); err != nil {
+					_ = db.Close()
+					_ = closeAll()
+					t.Fatalf("unlimited Q%02d failed: %v", i, err)
+				}
+				_ = db.Close()
+				_ = closeAll()
+				valid := make(map[string]bool)
+				for _, line := range strings.Split(strings.TrimRight(buf.String(), "\n"), "\n") {
+					valid[line] = true
+				}
+				for _, r := range gotRows {
+					if !valid[r] {
+						t.Errorf("Q%02d (%s) returned row not in unlimited none result: %q", i, layout, r)
+					}
+				}
+				continue
+			}
+			// Compare sorted rows so non-deterministic tie-breaking on equal
+			// ORDER BY keys (or unordered LIMIT queries like Q17) does not
+			// produce false positives while every value is verified exact.
+			sort.Strings(wantRows)
+			sort.Strings(gotRows)
+			if strings.Join(wantRows, "\n") != strings.Join(gotRows, "\n") {
+				t.Errorf("Q%02d parity mismatch (none vs %s):\nsql: %s\nnone:\n%s\n%s:\n%s",
+					i, layout, queries[i], strings.Join(wantRows, "\n"), layout, strings.Join(gotRows, "\n"))
+			}
+		}
 	}
 }
 

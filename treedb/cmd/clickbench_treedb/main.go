@@ -239,6 +239,147 @@ func parseDocumentFormatFlag(raw string) (collections.DocumentFormat, error) {
 	}
 }
 
+func parseColumnarLayoutFlag(raw string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", "none", "row":
+		return "none", nil
+	case "sidecar", "column_sidecar", "column-sidecar":
+		return "sidecar", nil
+	case "shredded", "column_shredded", "column-shredded":
+		return "shredded", nil
+	default:
+		return "", fmt.Errorf("unsupported columnar-layout %q (expected none, sidecar, or shredded)", raw)
+	}
+}
+
+// clickbenchHotColumns lists the 25 ClickBench hits columns referenced by the
+// 43 official ClickBench queries (Q00–Q42). Keeping the typed_column_part
+// schema focused on these 25 columns avoids shredding 80 unused columns during
+// ingest and keeps CollectionMeta compact while preserving full 105-column
+// fidelity (including Q23 SELECT *) via the row store or shredded residual.
+var clickbenchHotColumns = map[string]bool{
+	"WatchID":            true,
+	"Title":              true,
+	"EventTime":          true,
+	"EventDate":          true,
+	"CounterID":          true,
+	"ClientIP":           true,
+	"RegionID":           true,
+	"UserID":             true,
+	"URL":                true,
+	"Referer":            true,
+	"IsRefresh":          true,
+	"ResolutionWidth":    true,
+	"MobilePhone":        true,
+	"MobilePhoneModel":   true,
+	"TraficSourceID":     true,
+	"SearchEngineID":     true,
+	"SearchPhrase":       true,
+	"AdvEngineID":        true,
+	"WindowClientWidth":  true,
+	"WindowClientHeight": true,
+	"IsLink":             true,
+	"IsDownload":         true,
+	"DontCountHits":      true,
+	"RefererHash":        true,
+	"URLHash":            true,
+}
+
+func buildHitsCollectionOptions(docFormat collections.DocumentFormat, columnarLayout string) (collections.CollectionOptions, error) {
+	if columnarLayout == "" || columnarLayout == "none" {
+		return collections.CollectionOptions{DocumentFormat: docFormat}, nil
+	}
+
+	type colSpec struct {
+		Name       string `json:"name"`
+		Path       string `json:"path"`
+		ValueType  string `json:"value_type"`
+		Dictionary bool   `json:"dictionary,omitempty"`
+		Owner      string `json:"owner"`
+	}
+	cols := make([]colSpec, 0, len(clickbenchHotColumns))
+	for _, c := range hitColumns {
+		if !clickbenchHotColumns[c.name] {
+			continue
+		}
+		if c.kind == colInt {
+			cols = append(cols, colSpec{
+				Name:      c.name,
+				Path:      c.name,
+				ValueType: "int64",
+				Owner:     "typed_column_part",
+			})
+		} else {
+			cols = append(cols, colSpec{
+				Name:       c.name,
+				Path:       c.name,
+				ValueType:  "string",
+				Dictionary: true,
+				Owner:      "typed_column_part",
+			})
+		}
+	}
+
+	var payload map[string]any
+	switch columnarLayout {
+	case "sidecar":
+		payload = map[string]any{
+			"document_format": string(docFormat),
+			"primary_layout":  "row",
+			"column_sidecars": map[string]any{
+				"profile_support": "benchmark-relaxed",
+				"columns":         cols,
+			},
+		}
+	case "shredded":
+		payload = map[string]any{
+			"document_format": string(docFormat),
+			"primary_layout":  "column_shredded",
+			"column_store": map[string]any{
+				"enabled":          true,
+				"retained_payload": "non-column",
+				"profile_support":  "benchmark-relaxed",
+				"columns":          cols,
+			},
+		}
+	default:
+		return collections.CollectionOptions{}, fmt.Errorf("unsupported columnar-layout %q", columnarLayout)
+	}
+
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return collections.CollectionOptions{}, fmt.Errorf("marshal collection options: %w", err)
+	}
+	var opts collections.CollectionOptions
+	if err := json.Unmarshal(raw, &opts); err != nil {
+		return collections.CollectionOptions{}, fmt.Errorf("unmarshal collection options: %w", err)
+	}
+	return opts, nil
+}
+
+func resolveReadProfile(dbDir, profileFlag string) (treedb.Profile, error) {
+	if strings.TrimSpace(profileFlag) != "" {
+		return parseProfileFlag(profileFlag)
+	}
+	raw, err := os.ReadFile(filepath.Join(dbDir, "format.json"))
+	if err == nil {
+		var meta struct {
+			DurabilityProfile string `json:"durability_profile"`
+		}
+		if json.Unmarshal(raw, &meta) == nil {
+			switch strings.ToLower(strings.TrimSpace(meta.DurabilityProfile)) {
+			case "command_wal_durable", "durable":
+				return treedb.ProfileDurable, nil
+			case "wal_on_fast":
+				return treedb.ProfileWALOnFast, nil
+			case "no_wal_fast", "fast":
+				return treedb.ProfileFast, nil
+			}
+		}
+	}
+	return treedb.ProfileFast, nil
+}
+
 func openBackend(dbDir string, profile treedb.Profile) (*backenddb.DB, *collections.CollectionManager, func() error, error) {
 	opts := treedb.OptionsFor(profile, dbDir)
 	opts.BackgroundCheckpointInterval = -1
@@ -266,6 +407,7 @@ type loadStats struct {
 	Rows               int64   `json:"rows"`
 	Format             string  `json:"format"`
 	Profile            string  `json:"profile"`
+	ColumnarLayout     string  `json:"columnar_layout"`
 	LoadSec            float64 `json:"load_sec"`
 	LoadRowsPerSec     float64 `json:"load_rows_per_sec"`
 	FlushCheckpointSec float64 `json:"flush_checkpoint_sec"`
@@ -280,8 +422,9 @@ func runLoad(args []string, stdout io.Writer) error {
 	inputPath := fs.String("input", "hits.tsv", "Path to hits.tsv or hits.tsv.gz")
 	maxRows := fs.Int64("max-rows", 0, "Maximum rows to load (0 = all)")
 	batchSize := fs.Int("batch-size", 4096, "Batch size for InsertBatch")
-	profileFlag := fs.String("profile", "fast", "TreeDB durability profile (fast, durable, wal_on_fast, ...)")
-	formatFlag := fs.String("format", "template-v1", "Document format (template-v1, json, bson)")
+	profileFlag := fs.String("profile", "", "TreeDB durability profile (default: fast for row, durable for columnar)")
+	formatFlag := fs.String("format", "", "Document format (default: template-v1 for row/sidecar, json for shredded)")
+	columnarLayoutFlag := fs.String("columnar-layout", "none", "Columnar layout (none, sidecar, shredded)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -289,11 +432,35 @@ func runLoad(args []string, stdout io.Writer) error {
 		return fmt.Errorf("batch-size must be > 0")
 	}
 
-	profile, err := parseProfileFlag(*profileFlag)
+	columnarLayout, err := parseColumnarLayoutFlag(*columnarLayoutFlag)
 	if err != nil {
 		return err
 	}
-	docFormat, err := parseDocumentFormatFlag(*formatFlag)
+	resolvedProfile := strings.TrimSpace(*profileFlag)
+	if resolvedProfile == "" {
+		if columnarLayout != "none" {
+			resolvedProfile = "durable"
+		} else {
+			resolvedProfile = "fast"
+		}
+	}
+	profile, err := parseProfileFlag(resolvedProfile)
+	if err != nil {
+		return err
+	}
+	resolvedFormat := strings.TrimSpace(*formatFlag)
+	if resolvedFormat == "" {
+		if columnarLayout == "shredded" {
+			resolvedFormat = "json"
+		} else {
+			resolvedFormat = "template-v1"
+		}
+	}
+	docFormat, err := parseDocumentFormatFlag(resolvedFormat)
+	if err != nil {
+		return err
+	}
+	colOpts, err := buildHitsCollectionOptions(docFormat, columnarLayout)
 	if err != nil {
 		return err
 	}
@@ -313,10 +480,8 @@ func runLoad(args []string, stdout io.Writer) error {
 	}()
 
 	if _, err := mgr.CreateCollection(&collections.CollectionMeta{
-		Name: collectionName,
-		Options: collections.CollectionOptions{
-			DocumentFormat: docFormat,
-		},
+		Name:    collectionName,
+		Options: colOpts,
 	}); err != nil {
 		return fmt.Errorf("create collection %q: %w", collectionName, err)
 	}
@@ -443,6 +608,7 @@ func runLoad(args []string, stdout io.Writer) error {
 		Rows:               rowsLoaded,
 		Format:             string(docFormat),
 		Profile:            string(profile),
+		ColumnarLayout:     columnarLayout,
 		LoadSec:            loadDur.Seconds(),
 		LoadRowsPerSec:     rps,
 		FlushCheckpointSec: flushDur.Seconds(),
@@ -567,7 +733,7 @@ func runQuery(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	maxMem := fs.Int64("max-memory-bytes", 1<<30, "Per-query memory budget in bytes")
 	tries := fs.Int("tries", 1, "Number of times to execute the query")
 	outFormat := fs.String("format", "tsv", "Output format: tsv, json, or null")
-	profileFlag := fs.String("profile", "fast", "TreeDB durability profile")
+	profileFlag := fs.String("profile", "", "TreeDB durability profile (auto-detected from format.json if empty)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -593,7 +759,7 @@ func runQuery(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return fmt.Errorf("empty SQL query")
 	}
 
-	profile, err := parseProfileFlag(*profileFlag)
+	profile, err := resolveReadProfile(*dbDir, *profileFlag)
 	if err != nil {
 		return err
 	}
@@ -769,7 +935,7 @@ func runBench(args []string, stdout io.Writer) error {
 	tries := fs.Int("tries", 3, "Number of attempts per query")
 	maxMem := fs.Int64("max-memory-bytes", 1<<30, "Per-query memory budget in bytes")
 	outPath := fs.String("out", "", "Optional path to write JSON summary")
-	profileFlag := fs.String("profile", "fast", "TreeDB durability profile")
+	profileFlag := fs.String("profile", "", "TreeDB durability profile (auto-detected from format.json if empty)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -781,7 +947,7 @@ func runBench(args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	profile, err := parseProfileFlag(*profileFlag)
+	profile, err := resolveReadProfile(*dbDir, *profileFlag)
 	if err != nil {
 		return err
 	}
@@ -943,11 +1109,11 @@ func percentile(sorted []float64, p float64) float64 {
 func runCount(args []string, stdout io.Writer) error {
 	fs := flag.NewFlagSet("count", flag.ContinueOnError)
 	dbDir := fs.String("db-dir", "./treedb-data", "TreeDB database directory")
-	profileFlag := fs.String("profile", "fast", "TreeDB durability profile")
+	profileFlag := fs.String("profile", "", "TreeDB durability profile (auto-detected from format.json if empty)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	profile, err := parseProfileFlag(*profileFlag)
+	profile, err := resolveReadProfile(*dbDir, *profileFlag)
 	if err != nil {
 		return err
 	}
